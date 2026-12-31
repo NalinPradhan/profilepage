@@ -89,8 +89,8 @@ const Footer = () => {
                   pnalin63@gmail.com
                 </a>
               </li>
-              <li className="flex items-start space-x-3">
-                <div className="p-2 rounded-full bg-accent-rose/10 text-accent-rose mt-1">
+              <li className="flex items-center space-x-3">
+                <div className="p-2 rounded-full bg-accent-rose/10 text-accent-rose">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     className="h-5 w-5"
@@ -101,8 +101,7 @@ const Footer = () => {
                   </svg>
                 </div>
                 <div className="text-blue-600 dark:text-blue-400">
-                  <div>(975) 77300501</div>
-                  <div>(91) 7908618599</div>
+                  <div>77300501</div>
                 </div>
               </li>
             </ul>
@@ -180,6 +179,8 @@ const Footer = () => {
               <a
                 href="https://drive.google.com/file/d/1sHIxbo-XaEvAkx02M9pJKxWePWpj9UFQ/view?usp=sharing"
                 className="flex items-center  bg-gradient-to-br from-accent-cyan-light/10 to-accent-rose-light/10 dark:from-accent-cyan-dark/10 dark:to-accent-rose-dark/10 border border-zinc-200 dark:border-zinc-700 rounded-full cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-300 px-2 py-1 sm:px-3 sm:py-1"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"

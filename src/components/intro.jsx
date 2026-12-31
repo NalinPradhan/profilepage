@@ -46,7 +46,7 @@ function Intro() {
         id="here"
         className="m-4 sm:m-20 p-5  grid grid-cols-1 lg:grid-cols-3 gap-6"
       >
-        <div className="card overflow-hidden h-auto lg:h-80 p-6 flex flex-col">
+        <div className="card overflow-hidden h-auto p-6 flex flex-col">
           <div className="section-heading text-xl mb-3">About Me</div>
           <p className="leading-relaxed text-zinc-700 dark:text-zinc-300">
             Hi, I'm{" "}
@@ -82,49 +82,42 @@ function Intro() {
           </p>
         </div>
 
-        <div className="card overflow-hidden h-auto lg:h-80 p-6 flex flex-col relative">
+        <div className="card overflow-hidden h-auto p-6 flex flex-col relative">
           <div className="section-heading text-xl mb-3">Skills</div>
           <div className="leading-relaxed text-zinc-700 dark:text-zinc-300">
             <ul className="list-disc pl-3 space-y-2">
               <li>
-                <span className="font-medium">Front-End:</span> HTML5, CSS3,
-                Tailwind CSS JavaScript (ES6+), React.js
+                <span className="font-medium">Programming:</span> C#,
+                JavaScript, Python, C++, SQL
               </li>
               <li>
-                <span className="bg-gradient-to-r from-accent-cyan-dark to-accent-rose bg-clip-text text-transparent font-medium">
-                  MERN and Next JS
-                </span>{" "}
+                <span className="font-medium">Desktop Development:</span>{" "}
+                .NET, WinForms
               </li>
               <li>
-                <span className="font-medium">Databases:</span> MongoDB, MySQL,
-                PostgreSQL
+                <span className="font-medium">Web Development:</span> React.js, Next.js, Node.js, Express.js, Tailwind CSS
               </li>
               <li>
-                <span className="font-medium">Version Control:</span> Git,
-                GitHub
+                <span className="font-medium">Databases:</span> MongoDB,
+                MySQL, PostgreSQL
               </li>
               <li>
-                <span className="bg-gradient-to-r from-accent-cyan-dark to-accent-rose bg-clip-text text-transparent font-medium">
-                  AI, Large Language Models and Agents{" "}
-                </span>
+                <span className="font-medium">Tools &amp; Version Control:</span>{" "}
+                Git, GitHub, Visual Studio, Postman
               </li>
               <li>
-                <span className="font-medium">Design:</span> Responsive Design,
-                UI/UX, CSS frameworks
+                <span className="font-medium">AI &amp; Integration:</span>{" "}
+                Generative AI, OpenAI API, RAG
               </li>
               <li>
-                <span className="font-medium">APIs:</span> RESTful development
-                and integration
-              </li>
-              <li>
-                <span className="font-medium">Tools:</span> Webpack, Docker,
-                Postman, Figma
+                <span className="font-medium">Design:</span> Figma, Adobe
+                Illustrator
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="card overflow-hidden h-auto lg:h-80 p-6 flex flex-col">
+        <div className="card overflow-hidden h-auto p-6 flex flex-col">
           <div className="section-heading text-xl mb-3">Contact Me</div>
           <p className="leading-relaxed text-zinc-700 dark:text-zinc-300 mb-2">
             I'm always looking to collaborate on exciting projects or to tackle
