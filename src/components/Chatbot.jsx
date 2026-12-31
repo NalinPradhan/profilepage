@@ -95,43 +95,92 @@ function Chatbot() {
   };
 
   const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+    const prompt = input.trim();
+    if (!prompt || isLoading) return;
 
-    const userMessage = { role: "user", content: input };
-    setMessages((prev) => [...prev, userMessage]);
+    // The user message takes messages.length; the assistant placeholder follows it.
+    const assistantIndex = messages.length + 1;
+
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", content: prompt },
+      { role: "assistant", content: "" },
+    ]);
     setInput("");
     setIsLoading(true);
+    let revealTimer;
 
     try {
       const response = await fetch("/.netlify/functions/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: input,
-          history: messages,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: prompt, history: messages }),
       });
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: data.response },
-      ]);
+      if (!response.body) {
+        throw new Error("The response has no readable body");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      const receivedChars = [];
+      let shown = 0;
+      let visibleText = "";
+      let streamFinished = false;
+
+      const updateAssistant = (content) => {
+        setMessages((prev) =>
+          prev.map((msg, index) =>
+            index === assistantIndex ? { ...msg, content } : msg
+          )
+        );
+      };
+
+      const revealFinished = new Promise((resolve) => {
+        revealTimer = window.setInterval(() => {
+          if (shown < receivedChars.length) {
+            const next = Math.min(shown + 2, receivedChars.length);
+            visibleText += receivedChars.slice(shown, next).join("");
+            shown = next;
+            updateAssistant(visibleText);
+          } else if (streamFinished) {
+            window.clearInterval(revealTimer);
+            resolve();
+          }
+        }, 30);
+      });
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        for (const char of decoder.decode(value, { stream: true })) {
+          receivedChars.push(char);
+        }
+      }
+
+      for (const char of decoder.decode()) {
+        receivedChars.push(char);
+      }
+
+      streamFinished = true;
+      await revealFinished;
     } catch (error) {
-      console.error("Error:", error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: "Sorry, I encountered an error. Please try again later.",
-        },
-      ]);
+      console.error("Chat request failed:", error);
+      setMessages((prev) =>
+        prev.map((msg, index) =>
+          index === assistantIndex
+            ? {
+                ...msg,
+                content: "Sorry, I encountered an error. Please try again later.",
+              }
+            : msg
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -190,47 +239,53 @@ function Chatbot() {
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`flex ${
-                  msg.role === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
-                <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-2 ${
-                    msg.role === "user"
-                      ? "bg-gradient-to-r from-accent-cyan to-accent-rose text-white"
-                      : "bg-light-accent dark:bg-dark-accent text-primarytext-light dark:text-primarytext-dark"
-                  }`}
-                >
-                  {msg.role === "assistant" ? (
-                    <div className="text-sm">{formatMessage(msg.content)}</div>
-                  ) : (
-                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                  )}
-                </div>
-              </div>
-            ))}
+            {messages.map((msg, idx) => {
+              if (msg.role === "assistant" && msg.content === "") {
+                return null;
+              }
 
-            {/* Loading indicator */}
-            {isLoading && (
-              <div className="flex justify-start">
-                <div className="bg-light-accent dark:bg-dark-accent rounded-2xl px-4 py-2">
-                  <div className="flex space-x-2">
-                    <div className="w-2 h-2 bg-accent-cyan rounded-full animate-bounce"></div>
-                    <div
-                      className="w-2 h-2 bg-accent-cyan rounded-full animate-bounce"
-                      style={{ animationDelay: "0.2s" }}
-                    ></div>
-                    <div
-                      className="w-2 h-2 bg-accent-cyan rounded-full animate-bounce"
-                      style={{ animationDelay: "0.4s" }}
-                    ></div>
+              return (
+                <div
+                  key={idx}
+                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"
+                    }`}
+                >
+                  <div
+                    className={`max-w-[80%] rounded-2xl px-4 py-2 ${msg.role === "user"
+                        ? "bg-gradient-to-r from-accent-cyan to-accent-rose text-white"
+                        : "bg-light-accent dark:bg-dark-accent text-primarytext-light dark:text-primarytext-dark"
+                      }`}
+                  >
+                    {msg.role === "assistant" ? (
+                      <div className="text-sm">{formatMessage(msg.content)}</div>
+                    ) : (
+                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                    )}
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })}
+
+            {/* Loading indicator */}
+            {isLoading &&
+              messages[messages.length - 1]?.role === "assistant" &&
+              messages[messages.length - 1]?.content === "" && (
+                <div className="flex justify-start">
+                  <div className="bg-light-accent dark:bg-dark-accent rounded-2xl px-4 py-2">
+                    <div className="flex space-x-2">
+                      <div className="w-2 h-2 bg-accent-cyan rounded-full animate-bounce"></div>
+                      <div
+                        className="w-2 h-2 bg-accent-cyan rounded-full animate-bounce"
+                        style={{ animationDelay: "0.2s" }}
+                      ></div>
+                      <div
+                        className="w-2 h-2 bg-accent-cyan rounded-full animate-bounce"
+                        style={{ animationDelay: "0.4s" }}
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              )}
             <div ref={messagesEndRef} />
           </div>
 

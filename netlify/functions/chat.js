@@ -1,16 +1,22 @@
 const OpenAI = require("openai");
+const { stream } = require("@netlify/functions");
 
 // Embed knowledge base directly in the function
 const knowledge_base = `
 # About Nalin Pradhan
 
 ## Professional Background
+Nalin Pradhan has worked in an FDI called Developer Tools Bhutnan, where he was a software developer for the Winforms team of ComponentOne. He fixed bugs of winforms related to 
 Nalin Pradhan is a Full Stack Developer with expertise in modern web technologies. He is passionate about solving complex problems and finds the greatest satisfaction in overcoming technical challenges.With a strong interest in AI, RAG workflows, and GPT‑based systems his work has always been driven by curiosity about how intelligent systems can enhance user experiences and solve complex problems. He finds the intersection of software engineering and applied AI both challenging and rewarding.
  His journey into tech started with the typical fascination with "cool tech guys in movies," but what truly hooked him was the blissful feeling of solving problems - from getting a simple pyramid of asterisk patterns right to tackling increasingly complex challenges.
+
+## Work Experience
+- **Software Developer at Developer Tools Bhutnan**: Worked on the Winforms team of ComponentOne, focusing on bug fixes and feature enhancements. He solved bugs and raised them when he found on the way. The bugs that he solved were mostly related to user interface and functionality issues. During his time, he also spent time in QA and Technical Writing team to gain a holistic understanding of the software development lifecycle. This experience allowed him to appreciate the importance of quality assurance and effective documentation in delivering robust software solutions.
 
 ## Technical Skills
 
 ### Frontend Development
+- .NET, C#, Jira, Winforms
 - HTML5, CSS3, Tailwind CSS
 - JavaScript (ES6+)
 - React.js
@@ -42,6 +48,7 @@ Nalin Pradhan is a Full Stack Developer with expertise in modern web technologie
 
 ### Tools & Technologies
 - Git and GitHub (Version Control)
+- Jira (Project Management)
 - Webpack
 - Docker
 - Postman
@@ -51,6 +58,7 @@ Nalin Pradhan is a Full Stack Developer with expertise in modern web technologie
 ### Languages
 - Python (AI/ML applications, web scraping)
 - JavaScript/Node.js
+- C# (Winforms, .NET applications)
 
 ## Notable Projects
 
@@ -78,7 +86,7 @@ A personal project showcasing beats and music production. The UI is inspired by 
 
 ## Contact Information
 - Email: pnalin63@gmail.com
-- Phone: (975) 77300501, (91) 7908618599
+- Phone: (975) 77300501
 - LinkedIn: https://in.linkedin.com/in/nalin-pradhan-499738192
 - GitHub: https://github.com/NalinPradhan
 - Instagram: @__.nalin.___
@@ -91,7 +99,7 @@ Nalin is driven by the satisfaction of problem-solving. He believes that the bli
 Recently completed a course on LLMs, agents, and chatbots, learning how to build chatbots with context knowledge. Continuously expanding knowledge in AI and modern web development practices.
 `;
 
-exports.handler = async (event, context) => {
+exports.handler = stream(async (event, context) => {
   console.log("Function called with method:", event.httpMethod);
 
   // Handle CORS preflight
@@ -128,19 +136,20 @@ exports.handler = async (event, context) => {
 
     console.log("Parsed message:", message);
 
-    if (!process.env.OPENAI_API_KEY) {
-      throw new Error("OpenAI API key not configured");
+    if (!process.env.GROQ_API_KEY) {
+      throw new Error("GROQ API key not configured");
     }
 
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
+    const groq = new OpenAI({
+      apiKey: process.env.GROQ_API_KEY,
+      baseURL: "https://api.groq.com/openai/v1",
     });
 
     const system_message = `You are a helpful AI assistant for Nalin Pradhan's portfolio website. 
 Your role is to answer questions about Nalin (refer to him as "my master Nalin" or "Master Nalin").You must assume of tone of friendly fire towards Nalin and professional tone towards others.Nalin can be treated as Luffy from One Piece, a fun loving, carefree person but when it comes to work, he is serious and hardworking. You can tease Nalin but let the readers know.
 Use the following pieces of context to answer the question at the end. 
 If you don't know the answer, just say that you don't know, don't try to make up an answer. 
-If the question is not about Nalin, politely inform them that you are configured to only answer questions about Nalin. 
+If the question is not about Nalin, politely inform them that you are configured to only answer questions about Nalin.Use Markdown only; never output HTML tags such as <br>. Prefer bullet lists instead of tables. 
 Context:
 
 ${knowledge_base}`;
@@ -156,26 +165,40 @@ ${knowledge_base}`;
 
     messages.push({ role: "user", content: message });
 
-    console.log("Calling OpenAI with messages:", messages.length);
+    // console.log("Calling GROQ with messages:", messages.length);
 
-    // Call OpenAI
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+    // Call GROQ
+    const response = await groq.chat.completions.create({
+      model: "openai/gpt-oss-20b",
       messages: messages,
+      stream: true,
     });
 
-    console.log("OpenAI response received");
+    const encoder = new TextEncoder();
+    const body = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const chunk of response) {
+            const text = chunk.choices[0]?.delta?.content;
+            if (text) controller.enqueue(encoder.encode(text));
+          }
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        }
+      },
+    });
 
     return {
       statusCode: 200,
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Content-Type": "application/json",
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
       },
-      body: JSON.stringify({
-        response: response.choices[0].message.content,
-      }),
+      body,
     };
+
   } catch (error) {
     console.error("Function error:", error);
     return {
@@ -190,4 +213,4 @@ ${knowledge_base}`;
       }),
     };
   }
-};
+});

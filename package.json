@@ -9,6 +9,7 @@
     "@gsap/react": "^2.1.1",
     "@headlessui/react": "^2.1.2",
     "@heroicons/react": "^2.1.5",
+    "@netlify/functions": "^7.1.1",
     "@react-three/drei": "^9.109.5",
     "@react-three/fiber": "^8.17.5",
     "@testing-library/jest-dom": "^5.17.0",
